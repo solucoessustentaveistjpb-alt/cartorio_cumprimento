@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Cartório Cumprimento</title>
+  
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem('tjpb_theme');
+        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const activeTheme = savedTheme ? savedTheme : (systemPrefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', activeTheme);
+        if (activeTheme === 'light') {
+          document.documentElement.classList.add('light-theme');
+          document.documentElement.classList.remove('dark-theme', 'dark');
+        } else {
+          document.documentElement.classList.add('dark-theme', 'dark');
+          document.documentElement.classList.remove('light-theme');
+        }
+
+        const accessSettings = JSON.parse(localStorage.getItem('accessibility_settings') || '{}');
+        if (accessSettings.fontScale) {
+          document.documentElement.style.setProperty('--dash-font-scale', accessSettings.fontScale);
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.classList.add('dark-theme', 'dark');
+      }
+    })();
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#020617',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root, [data-theme="dark"], .dark-theme {
+      --dash-font-scale: 1.0;
+      --dash-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --dash-line-height: 1.5;
+      --dash-letter-spacing: 0em;
+      --bg-app: #020617;
+      --bg-main: #0b1329;
+      --bg-surface: #0f172a;
+      --bg-surface-elevated: #151e2e;
+      --bg-surface-subtle: #030712;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #1e293b;
+      --border-subtle: #334155;
+      --shadow-elevation: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+    }
+
+    [data-theme="light"], .light-theme {
+      --dash-font-scale: 1.0;
+      --dash-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --dash-line-height: 1.5;
+      --dash-letter-spacing: 0em;
+      --bg-app: #E5E2DD;
+      --bg-main: #E5E2DD;
+      --bg-surface: #FFFFFF;
+      --bg-surface-elevated: #F6F4F1;
+      --bg-surface-subtle: #DCD8D2;
+      --text-primary: #063C51;
+      --text-secondary: #3F708C;
+      --text-muted: #5B849A;
+      --border-color: #D5D0C7;
+      --border-subtle: #BCB6AC;
+      --color-gold: #A28F6A;
+      --color-petrol: #063C51;
+      --color-slate-blue: #3F708C;
+      --shadow-elevation: 0 4px 6px -1px rgba(6, 60, 81, 0.08), 0 2px 4px -2px rgba(6, 60, 81, 0.05);
+    }
+
+    html {
+      font-size: calc(15px * var(--dash-font-scale));
+    }
+
+    body {
+      font-family: var(--dash-font-family);
+      line-height: var(--dash-line-height);
+      letter-spacing: var(--dash-letter-spacing);
+      transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                  border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                  color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Modificadores de Acessibilidade */
+    .alto-contraste {
+      --bg-app: #000000 !important;
+      --bg-surface: #000000 !important;
+      --bg-surface-elevated: #111100 !important;
+      --bg-surface-subtle: #1a1a00 !important;
+      --text-primary: #ffff00 !important;
+      --text-secondary: #ffffff !important;
+      --text-muted: #ffff77 !important;
+      --border-color: #ffff00 !important;
+    }
+    .alto-contraste * {
+      background-color: #000000 !important;
+      color: #ffff00 !important;
+      border-color: #ffff00 !important;
+    }
+    .alto-contraste button:hover, .alto-contraste a:hover {
+      background-color: #333300 !important;
+      color: #ffffff !important;
+    }
+
+    .modo-monocromatico { filter: grayscale(100%) !important; }
+    .filtro-protanopia { filter: url('#filtro-protanopia') !important; }
+    .filtro-deuteranopia { filter: url('#filtro-deuteranopia') !important; }
+    .filtro-tritanopia { filter: url('#filtro-tritanopia') !important; }
+
+    .fonte-dislexia {
+      --dash-font-family: "Atkinson Hyperlegible", "Comic Sans MS", "Arial Rounded MT Bold", sans-serif !important;
+    }
+
+    .espacamento-aumentado {
+      --dash-line-height: 1.85 !important;
+      --dash-letter-spacing: 0.1em !important;
+    }
+
+    .destaque-negrito strong, .destaque-negrito .font-bold, .destaque-negrito .font-black {
+      font-weight: 900 !important;
+      text-decoration: underline 2px solid currentColor !important;
+    }
+
+    .destacar-estruturas h1, .destacar-estruturas h2, .destacar-estruturas h3,
+    .destacar-estruturas button, .destacar-estruturas a, .destacar-estruturas input {
+      outline: 3px solid #ffd700 !important;
+      outline-offset: 2px !important;
+    }
+
+    .sem-animacao *, .sem-animacao *::before, .sem-animacao *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* Régua e Máscara de Leitura */
+    .guia-leitura {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background-color: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+      pointer-events: none;
+      z-index: 9998;
+      transform: translateY(-50%);
+    }
+
+    .mascara-leitura {
+      position: fixed;
+      left: 0;
+      right: 0;
+      background-color: rgba(0, 0, 0, 0.68);
+      pointer-events: none;
+      z-index: 9997;
+    }
+
+    /* Ajustes Gerais para Modo Claro */
+    .light-theme body { background-color: #E5E2DD !important; color: #063C51 !important; }
+    .light-theme main { background: linear-gradient(145deg, #E5E2DD 0%, #EDEAE5 50%, #DDD9D2 100%) !important; color: #063C51 !important; }
+    .light-theme #sidebar { background-color: #FFFFFF !important; border-right-color: #D5D0C7 !important; }
+    .light-theme header { background-color: rgba(255, 255, 255, 0.95) !important; border-bottom-color: #D5D0C7 !important; }
+    .light-theme .bg-slate-900 { background-color: #FFFFFF !important; border-color: #D5D0C7 !important; }
+    .light-theme .bg-slate-950 { background-color: #F6F4F1 !important; border-color: #D5D0C7 !important; }
+    .light-theme .text-white, .light-theme .text-slate-200 { color: #063C51 !important; }
+    .light-theme .text-slate-400, .light-theme .text-slate-500 { color: #3F708C !important; }
+    .light-theme input, .light-theme textarea, .light-theme select { background-color: #FFFFFF !important; color: #063C51 !important; border-color: #BCB6AC !important; }
+
+    /* Scrollbars */
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.5); border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+    
+    @media print {
+      body, html { background-color: #ffffff !important; color: #000000 !important; }
+      #sidebar, header, nav, button, #cloud-sync-status, .no-print, aside { display: none !important; }
+      main { padding: 0 !important; margin: 0 !important; background: transparent !important; }
+      .bg-slate-900, .bg-slate-950, .bg-slate-850 { background: #ffffff !important; border: 1px solid #cccccc !important; box-shadow: none !important; }
+      .text-white, .text-slate-200, .text-slate-300, .text-slate-400 { color: #000000 !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-200 selection:bg-amber-500/30 overflow-hidden h-screen w-full relative">
+
+  <nav aria-label="Atalhos rápidos" class="sr-only focus-within:not-sr-only">
+    <a href="#conteudo-principal" class="fixed top-2 left-2 z-[9999] bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-bold shadow-lg focus:outline-none">Pular para o conteúdo principal</a>
+    <a href="#fab-acessibilidade" class="fixed top-2 left-44 z-[9999] bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow-lg focus:outline-none">Pular para Central de Acessibilidade</a>
+  </nav>
+
+  <svg class="absolute w-0 h-0 pointer-events-none" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="filtro-protanopia">
+        <feColorMatrix type="matrix" values="0.567, 0.433, 0.000, 0, 0 0.558, 0.442, 0.000, 0, 0 0.000, 0.242, 0.758, 0, 0 0, 0, 0, 1, 0" />
+      </filter>
+      <filter id="filtro-deuteranopia">
+        <feColorMatrix type="matrix" values="0.625, 0.375, 0.000, 0, 0 0.700, 0.300, 0.000, 0, 0 0.000, 0.300, 0.700, 0, 0 0, 0, 0, 1, 0" />
+      </filter>
+      <filter id="filtro-tritanopia">
+        <feColorMatrix type="matrix" values="0.950, 0.050, 0.000, 0, 0 0.000, 0.433, 0.567, 0, 0 0.000, 0.475, 0.525, 0, 0 0, 0, 0, 1, 0" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div id="guia-leitura" class="guia-leitura hidden" aria-hidden="true"></div>
+  <div id="mascara-leitura-topo" class="mascara-leitura hidden" aria-hidden="true"></div>
+  <div id="mascara-leitura-fundo" class="mascara-leitura hidden" aria-hidden="true"></div>
+
+  <!-- Tela de Autenticação -->
+  <div id="login-screen" class="absolute inset-0 z-[200] flex items-center justify-center bg-[radial-gradient(circle_at_75%_35%,_#0f2f5e_0%,_#091d3c_45%,_#030a17_100%)] p-4 relative overflow-hidden transition-all duration-500">
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div id="login-card" class="bg-slate-900/95 backdrop-blur-xl border border-blue-900/40 p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] w-full max-w-md flex flex-col items-center relative z-10">
+      
+      <div id="login-badge-box" class="w-full bg-gradient-to-b from-[#091e3e] to-[#06142c] p-6 rounded-2xl border border-blue-800/40 shadow-inner mb-6 flex flex-col items-center justify-center group">
+        <div class="flex items-center justify-center gap-4 w-full">
+          <div class="flex flex-col text-right">
+            <span id="login-tjpb-text" class="text-4xl md:text-5xl font-bold font-serif text-white tracking-wider leading-none drop-shadow-md">TJPB</span>
+          </div>
+          <div class="h-12 w-[1.5px] bg-gradient-to-b from-transparent via-amber-400/40 to-transparent"></div>
+          <div class="relative w-12 h-14 shrink-0 flex items-center justify-center">
+            <svg id="login-symbol-svg" viewBox="0 0 100 120" class="w-full h-full drop-shadow-[0_2px_8px_rgba(217,148,38,0.4)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 28 8 L 72 8 M 22 14 Q 24 9 32 9 L 68 9 Q 76 9 78 14 M 20 18 Q 23 13 32 13 L 68 13 Q 77 13 80 18 M 25 18 L 75 18" stroke="#E5A020" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 24 14 Q 20 14 20 17 Q 20 20 25 20 M 76 14 Q 80 14 80 17 Q 80 20 75 20" stroke="#E5A020" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="50" y1="18" x2="50" y2="108" stroke="#E5A020" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="44" y1="22" x2="44" y2="92" stroke="#E5A020" stroke-width="2" stroke-linecap="round"/>
+              <line x1="56" y1="22" x2="56" y2="92" stroke="#E5A020" stroke-width="2" stroke-linecap="round"/>
+              <line x1="20" y1="52" x2="80" y2="52" stroke="#E5A020" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 24 22 C 20 24 18 36 18 52 C 18 80 34 100 50 112 C 66 100 82 80 82 52 C 82 36 80 24 76 22" stroke="#E5A020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M 25 29 C 24 38 24 45 24 47 L 44 47 L 44 26 C 36 26 29 27 25 29 Z" stroke="#E5A020" stroke-width="1.8" fill="#E5A020" fill-opacity="0.08"/>
+              <path d="M 75 29 C 76 38 76 45 76 47 L 56 47 L 56 26 C 64 26 71 27 75 29 Z" stroke="#E5A020" stroke-width="1.8" fill="#E5A020" fill-opacity="0.08"/>
+              <path d="M 24 57 C 25 76 36 91 44 98 L 44 57 Z" stroke="#E5A020" stroke-width="1.8" fill="#E5A020" fill-opacity="0.08"/>
+              <path d="M 76 57 C 75 76 64 91 56 98 L 56 57 Z" stroke="#E5A020" stroke-width="1.8" fill="#E5A020" fill-opacity="0.08"/>
+            </svg>
+          </div>
+        </div>
+        <p class="text-slate-200 text-xs md:text-sm font-serif tracking-normal mt-2.5 text-center drop-shadow-sm font-normal">
+          Tribunal de Justiça da Paraíba<br><span class="text-[10px] text-amber-400">Painel Cartório Cumprimento</span>
+        </p>
+      </div>
+
+      <div class="text-center mb-6">
+        <h2 class="text-lg font-bold text-white tracking-tight flex items-center justify-center gap-2">
+          <span>Painel Cartório Cumprimento</span>
+          <span class="px-2 py-0.5 text-[10px] uppercase font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md">Intranet</span>
+        </h2>
+        <p class="text-slate-400 text-xs mt-1">Autenticação institucional necessária para acesso aos serviços e IA.</p>
+      </div>
+      
+      <form onsubmit="fazerLogin(event)" class="w-full flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 ml-1">Usuário</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </div>
+            <input type="text" id="login-user" value="tjpb2030" class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all text-sm placeholder:text-slate-600" placeholder="tjpb2030" required autocomplete="username">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 ml-1">Senha</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
+            <input type="password" id="login-pass" value="tjpb2030" class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all text-sm placeholder:text-slate-600" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+        </div>
+        
+        <p id="login-error" class="hidden text-red-400 text-xs text-center bg-red-500/10 py-2 rounded-lg border border-red-500/20 font-medium">Credenciais incorretas.</p>
+        
+        <button type="submit" class="mt-2 w-full bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-amber-900/30 active:scale-95 flex items-center justify-center gap-2">
+          Entrar <i data-lucide="log-in" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-container" class="hidden h-full w-full flex-row">
+
+    <!-- Sidebar Desktop -->
+    <aside id="sidebar" class="hidden md:flex flex-col w-64 bg-slate-900 border-r border-slate-800 transition-all duration-300 z-20 shadow-2xl shrink-0">
+      <div class="h-16 flex items-center px-5 border-b border-slate-800/80 shrink-0 gap-3">
+        <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500">
+          <i data-lucide="scale" class="w-5 h-5 shrink-0"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-bold text-white text-base tracking-tight leading-none">TJPB</span>
+          <span class="text-[10px] text-slate-400 font-medium tracking-wide">Painel Cartório Cumprimento</span>
+        </div>
+      </div>
+      
+      <nav class="flex-1 py-4 flex flex-col gap-1.5 px-3 overflow-y-auto custom-scrollbar">
+        <button onclick="switchTab('consulta')" id="btn-tab-consulta" class="flex items-center gap-3 px-3 py-3 rounded-xl transition-all min-h-[44px] bg-amber-500/10 text-amber-500 border border-amber-500/20 font-medium">
+          <i data-lucide="search" class="w-5 h-5 shrink-0"></i>
+          <span class="text-sm">Consulta de Processos</span>
+        </button>
+
+        <button onclick="switchTab('trabalho')" id="btn-tab-trabalho" class="flex items-center gap-3 px-3 py-3 rounded-xl transition-all min-h-[44px] hover:bg-slate-800 text-slate-400 hover:text-slate-200">
+          <i data-lucide="monitor-play" class="w-5 h-5 shrink-0"></i>
+          <span class="text-sm">Balcão & Serviços</span>
+        </button>
+
+        <button onclick="switchTab('prompts')" id="btn-tab-prompts" class="flex items-center gap-3 px-3 py-3 rounded-xl transition-all min-h-[44px] hover:bg-slate-800 text-slate-400 hover:text-slate-200">
+          <i data-lucide="sparkles" class="w-5 h-5 shrink-0 text-amber-400"></i>
+          <span class="text-sm font-medium">Estação IA do Cartório</span>
+        </button>
+
+        <button onclick="switchTab('manual')" id="btn-tab-manual" class="flex items-center gap-3 px-3 py-3 rounded-xl transition-all min-h-[44px] hover:bg-slate-800 text-slate-400 hover:text-slate-200">
+          <i data-lucide="book" class="w-5 h-5 shrink-0"></i>
+          <span class="text-sm">Manual & Suporte</span>
+        </button>
+
+        <!-- Contatos Coordenação -->
+        <div class="mt-auto pt-4 border-t border-slate-800/70 flex flex-col gap-1">
+          <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider px-2 mb-1">Coordenação</span>
+          <a href="https://wa.me/5583988035875" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-xl transition-colors hover:bg-slate-800/80 text-slate-400 group min-h-[40px]">
+            <div class="w-6 h-6 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-105 transition-transform">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+            </div>
+            <div class="flex flex-col overflow-hidden">
+              <span class="text-xs text-slate-200 font-medium truncate group-hover:text-white transition-colors">Edilaerte Valério</span>
+              <span class="text-[10px] text-slate-500 truncate">Coordenador</span>
+            </div>
+          </a>
+          <a href="https://wa.me/5583988331869" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-xl transition-colors hover:bg-slate-800/80 text-slate-400 group min-h-[40px]">
+            <div class="w-6 h-6 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-105 transition-transform">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+            </div>
+            <div class="flex flex-col overflow-hidden">
+              <span class="text-xs text-slate-200 font-medium truncate group-hover:text-white transition-colors">Inaldo Neto</span>
+              <span class="text-[10px] text-slate-500 truncate">Chefe Adjunto</span>
+            </div>
+          </a>
+          <a href="https://wa.me/558398039523" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-xl transition-colors hover:bg-slate-800/80 text-slate-400 group min-h-[40px]">
+            <div class="w-6 h-6 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-105 transition-transform">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+            </div>
+            <div class="flex flex-col overflow-hidden">
+              <span class="text-xs text-slate-200 font-medium truncate group-hover:text-white transition-colors">Janayna</span>
+              <span class="text-[10px] text-slate-500 truncate">Chefe Adjunto</span>
+            </div>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Navegação Mobile Inferior -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex justify-between items-center p-2 z-50 px-2 shadow-[0_-5px_20px_rgba(0,0,0,0.4)]">
+      <button onclick="switchTab('consulta')" id="mobile-tab-consulta" class="flex flex-col items-center gap-1 p-2 w-full rounded-xl text-amber-500">
+        <i data-lucide="search" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Consulta</span>
+      </button>
+      <button onclick="switchTab('trabalho')" id="mobile-tab-trabalho" class="flex flex-col items-center gap-1 p-2 w-full rounded-xl text-slate-400">
+        <i data-lucide="monitor-play" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium text-center">Serviços</span>
+      </button>
+      <button onclick="switchTab('prompts')" id="mobile-tab-prompts" class="flex flex-col items-center gap-1 p-2 w-full rounded-xl text-slate-400">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Estação IA</span>
+      </button>
+      <button onclick="switchTab('manual')" id="mobile-tab-manual" class="flex flex-col items-center gap-1 p-2 w-full rounded-xl text-slate-400">
+        <i data-lucide="book" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Manual</span>
+      </button>
+    </nav>
+
+    <main id="conteudo-principal" class="flex-1 overflow-y-auto custom-scrollbar relative bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-slate-950 pb-24 md:pb-8 flex flex-col">
+      
+      <header class="min-h-[4rem] py-2 bg-slate-900/70 backdrop-blur-lg border-b border-slate-800 flex items-center justify-between px-4 md:px-8 sticky top-0 z-10 shrink-0">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="flex flex-col justify-center overflow-hidden">
+            <span class="text-[9px] md:text-[10px] text-amber-500 font-bold uppercase tracking-widest mb-0.5 truncate">Painel Cartório Cumprimento</span>
+            <div class="flex items-center gap-2">
+              <h2 id="header-title" class="text-base md:text-lg font-bold text-white tracking-tight truncate">Consulta de Processos</h2>
+              <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 whitespace-nowrap">
+                Intranet Cartorária
+              </span>
+            </div>
+          </div>
+
+          <div id="cloud-sync-status" class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-[11px] text-slate-400 whitespace-nowrap">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="cloud-sync-text" class="font-medium text-emerald-400">Ambiente Operacional Ativo</span>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- Saudação Personalizada -->
+          <span id="user-greeting" class="hidden md:inline-block text-sm text-slate-300 font-medium mr-2"></span>
+
+          <button id="theme-toggle-btn" onclick="alternarTema()"
+                  role="switch" aria-checked="false"
+                  title="Alternar entre Modo Claro e Modo Escuro"
+                  class="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-850 text-slate-300 text-xs font-semibold cursor-pointer shadow-sm">
+            <span id="theme-icon-container" class="flex items-center justify-center">
+              <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 text-amber-500 hidden"></i>
+              <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 text-indigo-400"></i>
+            </span>
+            <span id="theme-toggle-label" class="hidden sm:inline font-medium">Modo Escuro</span>
+          </button>
+
+          <button onclick="fazerLogout()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-medium group">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform"></i>
+            <span>Sair</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="p-4 md:p-8 max-w-7xl w-full mx-auto space-y-8 flex-1">
+        
+        <div id="tab-consulta" class="space-y-6">
+          <div class="flex flex-col sm:flex-row gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 w-fit mx-auto sm:mx-0 shadow-lg">
+            <button onclick="setBuscaType('individual')" id="btn-busca-ind" class="px-6 py-2.5 rounded-lg text-sm font-medium transition-all bg-slate-800 text-white shadow-sm flex-1 sm:flex-none">
+              Busca Individual
+            </button>
+            <button onclick="setBuscaType('lote')" id="btn-busca-lote" class="px-6 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-slate-200 flex-1 sm:flex-none">
+              Busca em Lote (Excel / Lista)
+            </button>
+          </div>
+
+          <div id="content-busca-ind" class="space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+              <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                <i data-lucide="search" class="text-amber-500 w-5 h-5"></i> Consultar Processo Único
+              </h3>
+              <p class="text-slate-400 text-xs mb-4">Identifique automaticamente o subdígito, o servidor responsável e a respectiva equipe na Vara.</p>
+              
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                  <input type="text" id="individual-input" placeholder="0000000-00.0000.8.15.0000 ou 08000001220248150001"
+                    class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl pl-4 pr-10 py-3.5 focus:outline-none focus:border-amber-500 font-mono text-sm"
+                    onkeypress="if(event.key === 'Enter') processarIndividual()">
+                  <button onclick="document.getElementById('individual-input').value = ''; document.getElementById('individual-result').classList.add('hidden');" 
+                          class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white p-1 rounded" title="Limpar campo">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <button onclick="processarIndividual()" class="bg-amber-600 hover:bg-amber-500 text-white px-7 py-3.5 rounded-xl font-bold transition-all shadow-lg shadow-amber-900/20 active:scale-95 flex items-center justify-center gap-2 shrink-0">
+                  Consultar <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="individual-result" class="hidden mt-6"></div>
+          </div>
+
+          <div id="content-busca-lote" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-xl">
+              <h3 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                <i data-lucide="list-todo" class="text-amber-500 w-5 h-5"></i>
+                Distribuição de Processos em Lote
+              </h3>
+              <p class="text-slate-400 text-xs mb-4">
+                Cole a lista de processos ou importe arquivo <code class="text-amber-400 bg-slate-950 px-1 py-0.5 rounded">.txt</code>, <code class="text-amber-400 bg-slate-950 px-1 py-0.5 rounded">.csv</code> ou <code class="text-amber-400 bg-slate-950 px-1 py-0.5 rounded">.xlsx</code>.
+              </p>
+              
+              <div class="relative">
+                <textarea id="lote-input" rows="6" placeholder="0000000-00.2024.8.15.0001&#10;0812345-06.2023.8.15.0200..."
+                  class="w-full bg-slate-950 border border-slate-700 text-slate-200 rounded-xl p-4 focus:outline-none focus:border-amber-500 font-mono text-sm resize-y leading-relaxed"></textarea>
+              </div>
+
+              <div class="mt-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-t border-slate-800/80 pt-4">
+                <div>
+                  <input type="file" id="file-upload" accept=".csv, .txt, .xlsx, .xls" class="hidden" onchange="handleFileUpload(event)">
+                  <button onclick="document.getElementById('file-upload').click()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border border-slate-700/50">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Importar TXT/CSV/XLSX
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 justify-end">
+                  <button onclick="openModal('limpar_cache')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 border border-slate-700/50">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Limpar Caixa
+                  </button>
+                  <button onclick="openModal('limpar_tudo')" class="bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-600/20 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Excluir com backup e Limpar
+                  </button>
+                  <button onclick="processarLote()" class="bg-amber-600 hover:bg-amber-500 text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-amber-900/20 flex items-center gap-2">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i> Processar Lote
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="lote-result-container" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-xl">
+              <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                <div>
+                  <h4 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="check-check" class="w-5 h-5 text-emerald-400"></i>
+                    Resultados da Distribuição
+                  </h4>
+                  <p id="lote-count" class="text-xs text-slate-400 mt-0.5">0 processos identificados.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="exportarParaExcel()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-600/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                    <i data-lucide="sheet" class="w-3.5 h-3.5"></i> Planilha Excel
+                  </button>
+                </div>
+              </div>
+              
+              <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-xs md:text-sm text-slate-300">
+                  <thead class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <tr>
+                      <th class="px-4 py-3 font-medium text-center w-12">Nº</th>
+                      <th class="px-4 py-3 font-medium">Processo CNJ</th>
+                      <th class="px-4 py-3 font-medium text-center w-20">Subdígito</th>
+                      <th class="px-4 py-3 font-medium text-white">Servidor(a)</th>
+                      <th class="px-4 py-3 font-medium">Equipe</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lote-table-body" class="divide-y divide-slate-800/60 font-sans"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-trabalho" class="hidden space-y-8">
+          <!-- Balcão e Serviços -->
+          <section>
+            <a id="card-ponto-remoto" href="https://admrhportal.tjpb.jus.br/rhsysweb/public/PontoRemoto.xhtml" target="_blank" rel="noreferrer" class="p-5 md:p-6 bg-slate-900 border border-slate-800 rounded-2xl hover:border-indigo-500/50 hover:bg-slate-850 transition-all group flex items-center justify-between shadow-lg">
+              <div class="flex items-center gap-4">
+                <div class="hidden sm:flex w-12 h-12 rounded-xl bg-slate-800 group-hover:bg-indigo-500/20 items-center justify-center transition-colors shrink-0">
+                  <i data-lucide="clock" class="text-slate-400 group-hover:text-indigo-400 w-6 h-6"></i>
+                </div>
+                <div>
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                    <span class="block font-bold text-base md:text-lg text-white group-hover:text-indigo-400 transition-colors">Registrar Ponto Remoto</span>
+                    <span id="real-time-clock" class="inline-flex items-center bg-slate-950 text-indigo-300 text-[11px] font-mono px-2.5 py-1 rounded-md border border-indigo-500/30 tracking-wide w-fit">
+                      Carregando horário...
+                    </span>
+                  </div>
+                  <span class="text-xs text-slate-400 block">Acesso direto ao portal de frequência e batida eletrônica do TJPB.</span>
+                </div>
+              </div>
+              <i data-lucide="external-link" class="w-5 h-5 text-slate-500 group-hover:text-indigo-400 transition-colors shrink-0 ml-3"></i>
+            </a>
+          </section>
+
+          <!-- Links de Trabalho -->
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="monitor-play" class="text-amber-500 w-4 h-4 shrink-0"></i> Atendimento ao Público &amp; Balcão
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://admin.balcaovirtualtjpb.tjpb.jus.br/auth" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Balcão Virtual TJPB</span><span class="text-xs text-slate-400">Acesso do servidor ao balcão.</span></div>
+                <i data-lucide="video" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.tjpb.jus.br/balcao-virtual" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Balcão Virtual (público)</span><span class="text-xs text-slate-400">Página pública do balcão.</span></div>
+                <i data-lucide="monitor-play" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.tjpb.jus.br/ouvidoria" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Ouvidoria TJPB</span><span class="text-xs text-slate-400">Atendimento ao cidadão.</span></div>
+                <i data-lucide="megaphone" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://app.tjpb.jus.br/ouvidoria/login.xhtml" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Ouvidoria TJPB – acesso restrito</span><span class="text-xs text-slate-400">Login da Ouvidoria.</span></div>
+                <i data-lucide="lock" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="life-buoy" class="text-emerald-400 w-4 h-4 shrink-0"></i> Suporte &amp; TI
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://api.whatsapp.com/send?phone=5583993819106" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-emerald-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Suporte WhatsApp DITEC</span><span class="text-xs text-slate-400">Suporte técnico oficial.</span></div>
+                <i data-lucide="message-circle" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://portaldousuario.tjpb.jus.br/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-emerald-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Chamados TI DITEC</span><span class="text-xs text-slate-400">Portal do usuário.</span></div>
+                <i data-lucide="life-buoy" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://script.google.com/a/macros/tjpb.jus.br/s/AKfycbz6FqndycbgKMUCp-lo9UENlUinbDBdzFNrtpTI0XtJtmirecVTTvjJj76jh5uovVswBA/exec" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-emerald-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Troca de Senha</span><span class="text-xs text-slate-400">Redefinição de senha institucional.</span></div>
+                <i data-lucide="key-round" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="landmark" class="text-indigo-400 w-4 h-4 shrink-0"></i> Sistemas &amp; Portais Institucionais
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://www.tjpb.jus.br/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Portal TJPB</span><span class="text-xs text-slate-400">Página principal.</span></div>
+                <i data-lucide="globe" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://sei.tjpb.jus.br/sip/login.php?sigla_orgao_sistema=TJPB&amp;sigla_sistema=SEI&amp;infra_url=L3NlaS8=" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Sistema SEI</span><span class="text-xs text-slate-400">Processos administrativos.</span></div>
+                <i data-lucide="briefcase" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://reports.tjpb.jus.br/saopje/login.jsf" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Sistema SAO TJPB</span><span class="text-xs text-slate-400">Estatísticas e relatórios PJe.</span></div>
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://intranet.tjpb.jus.br/paineis-bi" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Painel BI</span><span class="text-xs text-slate-400">Painéis de indicadores.</span></div>
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://mdigital.tjpb.jus.br/malotedigital/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Malote TJPB</span><span class="text-xs text-slate-400">Malote digital.</span></div>
+                <i data-lucide="inbox" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://app.tjpb.jus.br/fisccgj/home" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Fisc Corregedoria TJPB</span><span class="text-xs text-slate-400">Fiscalização da Corregedoria.</span></div>
+                <i data-lucide="shield-check" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a id="link-djen" href="https://comunica.pje.jus.br/consulta?siglaTribunal=TJPB&amp;dataDisponibilizacaoInicio=2026-09-15&amp;dataDisponibilizacaoFim=2026-09-15" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">DJEN</span><span class="text-xs text-slate-400">Diário de Justiça Eletrônico Nacional (data de hoje).</span></div>
+                <i data-lucide="newspaper" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://app.tjpb.jus.br/dje/paginas/diario_justica/publico/buscas.jsf" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">DJE TJPB</span><span class="text-xs text-slate-400">Diário da Justiça Eletrônico.</span></div>
+                <i data-lucide="book-open" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.cnj.jus.br/sistemas/datajud/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">DataJud</span><span class="text-xs text-slate-400">Base Nacional CNJ.</span></div>
+                <i data-lucide="database" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://brbjus-tjpb.brb.com.br/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">BRBjus</span><span class="text-xs text-slate-400">Depósitos e alvarás judiciais.</span></div>
+                <i data-lucide="wallet" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="user" class="text-sky-400 w-4 h-4 shrink-0"></i> Servidor
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://admrhportal.tjpb.jus.br/rhsysweb/public/xcp/XcpPortal.xhtml" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-sky-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Portal do Servidor</span><span class="text-xs text-slate-400">Recursos humanos.</span></div>
+                <i data-lucide="user" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.tjpb.jus.br/tjpb-servidor" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-sky-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">TJPB Servidor APP</span><span class="text-xs text-slate-400">Aplicativo do servidor.</span></div>
+                <i data-lucide="smartphone" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="book-open" class="text-rose-400 w-4 h-4 shrink-0"></i> Informações Institucionais
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://www.tjpb.jus.br/servicos/legislacao" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-rose-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Legislação TJPB</span><span class="text-xs text-slate-400">Atos e normas.</span></div>
+                <i data-lucide="scale" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.tjpb.jus.br/servicos/plantoes" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-rose-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Plantões TJPB</span><span class="text-xs text-slate-400">Escalas de plantão.</span></div>
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.tjpb.jus.br/servicos/julgamentos" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-rose-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Pautas de Julgamento</span><span class="text-xs text-slate-400">Sessões e pautas.</span></div>
+                <i data-lucide="gavel" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.tjpb.jus.br/institucional/organograma" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-rose-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Organograma TJPB</span><span class="text-xs text-slate-400">Estrutura do Tribunal.</span></div>
+                <i data-lucide="network" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="sparkles" class="text-amber-400 w-4 h-4 shrink-0"></i> Inteligência Artificial &amp; Pesquisa
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://minutaia.tjpb.jus.br/login" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Minuta IA</span><span class="text-xs text-slate-400">IA institucional do TJPB.</span></div>
+                <i data-lucide="bot" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://gemini.google.com/app" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Gemini</span><span class="text-xs text-slate-400">Assistente Google.</span></div>
+                <i data-lucide="sparkles" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://ia.jusbrasil.com.br/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Jus IA</span><span class="text-xs text-slate-400">IA jurídica do JusBrasil.</span></div>
+                <i data-lucide="brain" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://www.jusbrasil.com.br/jurisprudencia/" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-amber-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">JusBrasil</span><span class="text-xs text-slate-400">Pesquisa de jurisprudência.</span></div>
+                <i data-lucide="search" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <section>
+            <h3 class="text-sm md:text-base font-bold mb-3 text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+              <i data-lucide="layout-grid" class="text-blue-400 w-4 h-4 shrink-0"></i> Google Workspace
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              <a href="https://docs.google.com/document/u/0/?pli=1&amp;tgif=d" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-blue-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Docs</span><span class="text-xs text-slate-400">Documentos.</span></div>
+                <i data-lucide="file-text" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://mail.google.com/mail/u/0/?service=mail&amp;flowName=GlifWebSignIn&amp;flowEntry=AccountChooser&amp;ec=asw-gmail-globalnav-signin#inbox" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-blue-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Gmail</span><span class="text-xs text-slate-400">E-mail institucional.</span></div>
+                <i data-lucide="mail" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://drive.google.com/drive/home" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-blue-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Drive</span><span class="text-xs text-slate-400">Arquivos na nuvem.</span></div>
+                <i data-lucide="hard-drive" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://chat.google.com/app/home" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-blue-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Google Chat</span><span class="text-xs text-slate-400">Mensagens da equipe.</span></div>
+                <i data-lucide="message-square" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+              <a href="https://meet.google.com/home" target="_blank" rel="noreferrer" class="p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-blue-500/40 transition-all flex items-center justify-between gap-3">
+                <div><span class="block font-bold text-sm text-white mb-0.5">Google Meet</span><span class="text-xs text-slate-400">Videochamadas.</span></div>
+                <i data-lucide="video" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              </a>
+            </div>
+          </section>
+          <script>
+            (function () {
+              try {
+                var a = document.getElementById('link-djen');
+                if (!a) return;
+                var d = new Date();
+                var hoje = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                a.href = 'https://comunica.pje.jus.br/consulta?siglaTribunal=TJPB&dataDisponibilizacaoInicio=' + hoje + '&dataDisponibilizacaoFim=' + hoje;
+              } catch (e) {}
+            })();
+          </script>
+        </div>
+
+        <div id="tab-prompts" class="hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <div class="p-2 rounded-xl bg-amber-500/20 text-amber-400">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                  </div>
+                  <h3 class="text-lg md:text-xl font-bold text-white tracking-tight">Estação de Inteligência Cartorária</h3>
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5">Redija minutas processuais completas, audite requisitos do CPC e sintetize certidões forenses com auxílio de IA.</p>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                <button onclick="carregarModeloPrompt('certidao_prazo')" class="text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs">
+                  <span class="font-semibold text-amber-400 block">Decurso de Prazo</span>
+                  <span class="text-[10px] text-slate-500">CPC art. 223</span>
+                </button>
+                <button onclick="carregarModeloPrompt('ato_ordinatorio')" class="text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs">
+                  <span class="font-semibold text-indigo-400 block">Ato Ordinatório</span>
+                  <span class="text-[10px] text-slate-500">Provas comuns</span>
+                </button>
+                <button onclick="carregarModeloPrompt('transito_julgado')" class="text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs">
+                  <span class="font-semibold text-emerald-400 block">Trânsito em Julgado</span>
+                  <span class="text-[10px] text-slate-500">Preclusão temporal</span>
+                </button>
+                <button onclick="carregarModeloPrompt('oficio_requisit')" class="text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs">
+                  <span class="font-semibold text-rose-400 block">Ofício Requisitório</span>
+                  <span class="text-[10px] text-slate-500">Sisbajud / Órgãos</span>
+                </button>
+              </div>
+
+              <textarea id="ai-prompt-input" rows="4" placeholder="Instrua a IA ou utilize um dos modelos rápidos do cartório..."
+                class="w-full bg-slate-950 border border-slate-700 text-slate-200 rounded-xl p-4 focus:outline-none focus:border-amber-500 text-xs md:text-sm font-sans"></textarea>
+
+              <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('ai-prompt-input').value = '';" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl text-xs font-medium">Limpar</button>
+                <button id="ai-generate-btn" onclick="executarAssistenteIA()" class="bg-amber-600 hover:bg-amber-500 text-white px-6 py-2 rounded-xl text-xs font-bold shadow-md shadow-amber-900/30 flex items-center gap-2 transition-all">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span id="ai-btn-text">Gerar Minuta Oficial</span>
+                </button>
+              </div>
+
+              <div id="ai-result-card" class="hidden mt-6 bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-2xl">
+                <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-800">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Minuta Oficial do Cartório</span>
+                  <button onclick="copiarRespostaIA()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+                  </button>
+                </div>
+                <div id="ai-output-text" class="text-xs md:text-sm text-slate-200 leading-relaxed font-sans whitespace-pre-wrap"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-manual" class="hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6 shadow-xl">
+            <div>
+              <h3 class="text-xl md:text-2xl font-bold text-white mb-2">Manual do Painel Cartório Cumprimento</h3>
+              <p class="text-xs md:text-sm text-slate-400">Regras de negócio, cálculo do subdígito (2 dígitos) e rotinas de distribuição dos processos.</p>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs md:text-sm text-center">
+              00000<span class="text-amber-400 font-bold underline text-lg">01</span>-11.2011.8.15.0291 &rarr; Subdígito: <strong class="text-amber-400">01</strong> (Servidora ZENILDA)
+            </div>
+            
+            <p class="text-xs text-slate-400 text-center mt-2">O subdígito utilizado são os dois últimos dígitos do número sequencial da numeração única do CNJ (6ª e 7ª posições, imediatamente antes do primeiro hífen), de 00 a 99.</p>
+          </div>
+
+          <!-- TABELA DE SUBDÍGITOS -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-4 mb-4">
+              <h3 class="text-lg md:text-xl font-bold text-white flex items-center gap-2">
+                <i class="ph-fill ph-stack text-amber-500 text-2xl"></i>
+                <span class="bg-amber-500/20 text-amber-400 px-3 py-1 rounded-lg">Tabela Oficial de Subdígitos (00-99)</span>
+              </h3>
+            </div>
+            
+            <p class="text-sm text-slate-400 leading-relaxed mb-6">
+              Configuração estrutural da 2ª Vara Especializada de Cumprimento de Sentença, com equipe unificada sob a coordenação de Edilaerte.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- EQUIPE UNICA -->
+              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-inner col-span-1 lg:col-span-2">
+                <div class="flex justify-between items-center border-b border-slate-800/80 pb-3 mb-3">
+                  <span class="font-bold text-amber-500 uppercase tracking-wider text-sm">EQUIPE EDILAERTE</span>
+                  <span class="font-bold text-slate-500 text-[10px] uppercase tracking-wider">COORDENAÇÃO</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 text-sm font-medium">
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">INALDO (Chefe Adjunto):<span class="block text-[10px] text-slate-500 font-normal">Atendimento de balcão – 3 subdígitos</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">02, 20, 23</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">JANAYNA (Chefe Adjunto):<span class="block text-[10px] text-slate-500 font-normal">Atendimento de balcão – 3 subdígitos</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">80, 83, 87</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">ANTONIO REGINALDO:<span class="block text-[10px] text-slate-500 font-normal">Atendimento de balcão – 3 subdígitos</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">34, 57, 67</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">JOÃO EDUARDO:<span class="block text-[10px] text-slate-500 font-normal">Atendimento de balcão – 3 subdígitos</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">17, 30, 77</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">SIMON:<span class="block text-[10px] text-slate-500 font-normal">Atendimento de balcão – 3 subdígitos</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">21, 72, 76</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">JOSÉ ALBERTO:<span class="block text-[10px] text-slate-500 font-normal">Teletrabalho integral – carga superior nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">08, 13, 33, 47, 48, 58</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">ANDERSON:<span class="block text-[10px] text-slate-500 font-normal">Teletrabalho integral – carga superior nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">26, 28, 32, 84, 89, 98</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">MARIANA:<span class="block text-[10px] text-slate-500 font-normal">Teletrabalho integral – carga superior nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">06, 07, 15, 38, 49, 92</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">ROSÂNGELA:<span class="block text-[10px] text-slate-500 font-normal">Teletrabalho integral – carga superior nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">19, 37, 62, 74, 93, 96</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">ANA CRISTINA:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 4 horas</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">42, 53, 69, 90</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">CLEÓPATRA:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">16, 51, 52, 91, 94</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">RONALDO:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">04, 24, 27, 36, 59</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">AVANY:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">05, 44, 55, 75, 78, 85</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">ZENILDA:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">01, 39, 43, 63, 71</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">DEUSDETE:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">00, 22, 29, 31, 60, 95</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">DIANA:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">03, 25, 41, 50, 66, 79</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">VERÔNICA:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">12, 14, 46, 56, 86, 99</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">VILMA:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">10, 45, 64, 68, 81, 97</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">HAMILTON:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">11, 40, 54, 70, 73, 82</span></div>
+                  <div class="flex justify-between items-center gap-3"><span class="text-slate-300">MARIA DAS NEVES:<span class="block text-[10px] text-slate-500 font-normal">Jornada de 6 horas – carga reduzida nesta revisão</span></span><span class="font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-1 rounded text-right shrink-0">09, 18, 35, 61, 65, 88</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Central de Acessibilidade -->
+  <aside aria-label="Central de Acessibilidade Digital">
+    <button type="button" 
+            id="fab-acessibilidade" 
+            onclick="toggleAccessibilityDrawer()"
+            class="fixed bottom-20 md:bottom-5 right-5 z-[150] bg-gradient-to-r from-blue-700 to-blue-900 hover:from-blue-600 hover:to-blue-800 text-white p-3.5 sm:px-5 sm:py-3 rounded-full shadow-[0_10px_25px_rgba(0,50,150,0.5)] border-2 border-white flex items-center gap-2 cursor-pointer transition-all active:scale-95"
+            title="Abrir Central de Acessibilidade">
+      <i data-lucide="accessibility" class="w-6 h-6 shrink-0"></i>
+      <span class="hidden sm:inline font-bold text-xs tracking-wide">Acessibilidade</span>
+    </button>
+  </aside>
+
+  <!-- Drawer Acessibilidade -->
+  <div id="accessibility-drawer" class="hidden fixed inset-0 z-[190] flex justify-end bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-slate-900 border-l border-slate-800 w-full max-w-sm h-full p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar shadow-2xl">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div class="flex items-center gap-2 text-blue-400">
+            <i data-lucide="accessibility" class="w-5 h-5"></i>
+            <h3 class="font-bold text-base text-white">Acessibilidade Digital</h3>
+          </div>
+          <button onclick="toggleAccessibilityDrawer()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Tamanho da Fonte</span>
+          <div class="flex items-center gap-2">
+            <button onclick="ajustarEscalaFonte(-0.1)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-xl text-xs font-bold">A-</button>
+            <button onclick="resetarEscalaFonte()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-xl text-xs font-medium">Padrão</button>
+            <button onclick="ajustarEscalaFonte(0.1)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-xl text-xs font-bold">A+</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Contraste & Leitura</span>
+          <button onclick="toggleBodyClass('alto-contraste')" class="w-full text-left px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-medium flex items-center justify-between">
+            <span>Alto Contraste (Amarelo/Preto)</span>
+            <i data-lucide="contrast" class="w-4 h-4 text-amber-400"></i>
+          </button>
+          <button onclick="toggleBodyClass('fonte-dislexia')" class="w-full text-left px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-medium flex items-center justify-between">
+            <span>Fonte Amigável para Dislexia</span>
+            <i data-lucide="type" class="w-4 h-4 text-blue-400"></i>
+          </button>
+          <button onclick="toggleBodyClass('espacamento-aumentado')" class="w-full text-left px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-medium flex items-center justify-between">
+            <span>Espaçamento Aumentado</span>
+            <i data-lucide="align-justify" class="w-4 h-4 text-emerald-400"></i>
+          </button>
+          <button onclick="toggleBodyClass('destaque-negrito')" class="w-full text-left px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-medium flex items-center justify-between">
+            <span>Sublinhar Destaques</span>
+            <i data-lucide="bold" class="w-4 h-4 text-purple-400"></i>
+          </button>
+          <button onclick="toggleGuiaLeitura()" class="w-full text-left px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-medium flex items-center justify-between">
+            <span>Régua Guia de Leitura</span>
+            <i data-lucide="ruler" class="w-4 h-4 text-rose-400"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Filtros de Daltonismo</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="aplicarFiltroCor('')" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs hover:border-slate-600">Normal</button>
+            <button onclick="aplicarFiltroCor('modo-monocromatico')" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs hover:border-slate-600">Monocromático</button>
+            <button onclick="aplicarFiltroCor('filtro-protanopia')" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs hover:border-slate-600">Protanopia</button>
+            <button onclick="aplicarFiltroCor('filtro-deuteranopia')" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs hover:border-slate-600">Deuteranopia</button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="resetarAcessibilidade()" class="mt-6 w-full bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-600/20 py-2.5 rounded-xl text-xs font-bold">
+        Restaurar Padrões
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Confirm -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[180] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4">
+      <div class="w-12 h-12 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto border border-red-500/20">
+        <i data-lucide="alert-triangle" class="text-red-400 w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-white">Confirmação de Ação</h3>
+      <p id="modal-text" class="text-slate-300 text-xs leading-relaxed">Deseja prosseguir?</p>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal()" class="flex-1 bg-slate-800 text-white py-2 rounded-xl text-xs font-medium">Cancelar</button>
+        <button id="modal-btn-confirm" class="flex-1 bg-red-600 hover:bg-red-500 text-white py-2 rounded-xl text-xs font-medium">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[210] flex flex-col gap-2"></div>
+
+  <script>
+    // BASE OFICIAL DE SUBDÍGITOS (00-99) - EQUIPE EDILAERTE
+    const DB_DIGITOS = {
+      '00': { servidor: 'DEUSDETE', equipe: 'EQUIPE EDILAERTE' },
+      '01': { servidor: 'ZENILDA', equipe: 'EQUIPE EDILAERTE' },
+      '02': { servidor: 'INALDO', equipe: 'EQUIPE EDILAERTE' },
+      '03': { servidor: 'DIANA', equipe: 'EQUIPE EDILAERTE' },
+      '04': { servidor: 'RONALDO', equipe: 'EQUIPE EDILAERTE' },
+      '05': { servidor: 'AVANY', equipe: 'EQUIPE EDILAERTE' },
+      '06': { servidor: 'MARIANA', equipe: 'EQUIPE EDILAERTE' },
+      '07': { servidor: 'MARIANA', equipe: 'EQUIPE EDILAERTE' },
+      '08': { servidor: 'JOSÉ ALBERTO', equipe: 'EQUIPE EDILAERTE' },
+      '09': { servidor: 'MARIA DAS NEVES', equipe: 'EQUIPE EDILAERTE' },
+      '10': { servidor: 'VILMA', equipe: 'EQUIPE EDILAERTE' },
+      '11': { servidor: 'HAMILTON', equipe: 'EQUIPE EDILAERTE' },
+      '12': { servidor: 'VERÔNICA', equipe: 'EQUIPE EDILAERTE' },
+      '13': { servidor: 'JOSÉ ALBERTO', equipe: 'EQUIPE EDILAERTE' },
+      '14': { servidor: 'VERÔNICA', equipe: 'EQUIPE EDILAERTE' },
+      '15': { servidor: 'MARIANA', equipe: 'EQUIPE EDILAERTE' },
+      '16': { servidor: 'CLEÓPATRA', equipe: 'EQUIPE EDILAERTE' },
+      '17': { servidor: 'JOÃO EDUARDO', equipe: 'EQUIPE EDILAERTE' },
+      '18': { servidor: 'MARIA DAS NEVES', equipe: 'EQUIPE EDILAERTE' },
+      '19': { servidor: 'ROSÂNGELA', equipe: 'EQUIPE EDILAERTE' },
+      '20': { servidor: 'INALDO', equipe: 'EQUIPE EDILAERTE' },
+      '21': { servidor: 'SIMON', equipe: 'EQUIPE EDILAERTE' },
+      '22': { servidor: 'DEUSDETE', equipe: 'EQUIPE EDILAERTE' },
+      '23': { servidor: 'INALDO', equipe: 'EQUIPE EDILAERTE' },
+      '24': { servidor: 'RONALDO', equipe: 'EQUIPE EDILAERTE' },
+      '25': { servidor: 'DIANA', equipe: 'EQUIPE EDILAERTE' },
+      '26': { servidor: 'ANDERSON', equipe: 'EQUIPE EDILAERTE' },
+      '27': { servidor: 'RONALDO', equipe: 'EQUIPE EDILAERTE' },
+      '28': { servidor: 'ANDERSON', equipe: 'EQUIPE EDILAERTE' },
+      '29': { servidor: 'DEUSDETE', equipe: 'EQUIPE EDILAERTE' },
+      '30': { servidor: 'JOÃO EDUARDO', equipe: 'EQUIPE EDILAERTE' },
+      '31': { servidor: 'DEUSDETE', equipe: 'EQUIPE EDILAERTE' },
+      '32': { servidor: 'ANDERSON', equipe: 'EQUIPE EDILAERTE' },
+      '33': { servidor: 'JOSÉ ALBERTO', equipe: 'EQUIPE EDILAERTE' },
+      '34': { servidor: 'ANTONIO REGINALDO', equipe: 'EQUIPE EDILAERTE' },
+      '35': { servidor: 'MARIA DAS NEVES', equipe: 'EQUIPE EDILAERTE' },
+      '36': { servidor: 'RONALDO', equipe: 'EQUIPE EDILAERTE' },
+      '37': { servidor: 'ROSÂNGELA', equipe: 'EQUIPE EDILAERTE' },
+      '38': { servidor: 'MARIANA', equipe: 'EQUIPE EDILAERTE' },
+      '39': { servidor: 'ZENILDA', equipe: 'EQUIPE EDILAERTE' },
+      '40': { servidor: 'HAMILTON', equipe: 'EQUIPE EDILAERTE' },
+      '41': { servidor: 'DIANA', equipe: 'EQUIPE EDILAERTE' },
+      '42': { servidor: 'ANA CRISTINA', equipe: 'EQUIPE EDILAERTE' },
+      '43': { servidor: 'ZENILDA', equipe: 'EQUIPE EDILAERTE' },
+      '44': { servidor: 'AVANY', equipe: 'EQUIPE EDILAERTE' },
+      '45': { servidor: 'VILMA', equipe: 'EQUIPE EDILAERTE' },
+      '46': { servidor: 'VERÔNICA', equipe: 'EQUIPE EDILAERTE' },
+      '47': { servidor: 'JOSÉ ALBERTO', equipe: 'EQUIPE EDILAERTE' },
+      '48': { servidor: 'JOSÉ ALBERTO', equipe: 'EQUIPE EDILAERTE' },
+      '49': { servidor: 'MARIANA', equipe: 'EQUIPE EDILAERTE' },
+      '50': { servidor: 'DIANA', equipe: 'EQUIPE EDILAERTE' },
+      '51': { servidor: 'CLEÓPATRA', equipe: 'EQUIPE EDILAERTE' },
+      '52': { servidor: 'CLEÓPATRA', equipe: 'EQUIPE EDILAERTE' },
+      '53': { servidor: 'ANA CRISTINA', equipe: 'EQUIPE EDILAERTE' },
+      '54': { servidor: 'HAMILTON', equipe: 'EQUIPE EDILAERTE' },
+      '55': { servidor: 'AVANY', equipe: 'EQUIPE EDILAERTE' },
+      '56': { servidor: 'VERÔNICA', equipe: 'EQUIPE EDILAERTE' },
+      '57': { servidor: 'ANTONIO REGINALDO', equipe: 'EQUIPE EDILAERTE' },
+      '58': { servidor: 'JOSÉ ALBERTO', equipe: 'EQUIPE EDILAERTE' },
+      '59': { servidor: 'RONALDO', equipe: 'EQUIPE EDILAERTE' },
+      '60': { servidor: 'DEUSDETE', equipe: 'EQUIPE EDILAERTE' },
+      '61': { servidor: 'MARIA DAS NEVES', equipe: 'EQUIPE EDILAERTE' },
+      '62': { servidor: 'ROSÂNGELA', equipe: 'EQUIPE EDILAERTE' },
+      '63': { servidor: 'ZENILDA', equipe: 'EQUIPE EDILAERTE' },
+      '64': { servidor: 'VILMA', equipe: 'EQUIPE EDILAERTE' },
+      '65': { servidor: 'MARIA DAS NEVES', equipe: 'EQUIPE EDILAERTE' },
+      '66': { servidor: 'DIANA', equipe: 'EQUIPE EDILAERTE' },
+      '67': { servidor: 'ANTONIO REGINALDO', equipe: 'EQUIPE EDILAERTE' },
+      '68': { servidor: 'VILMA', equipe: 'EQUIPE EDILAERTE' },
+      '69': { servidor: 'ANA CRISTINA', equipe: 'EQUIPE EDILAERTE' },
+      '70': { servidor: 'HAMILTON', equipe: 'EQUIPE EDILAERTE' },
+      '71': { servidor: 'ZENILDA', equipe: 'EQUIPE EDILAERTE' },
+      '72': { servidor: 'SIMON', equipe: 'EQUIPE EDILAERTE' },
+      '73': { servidor: 'HAMILTON', equipe: 'EQUIPE EDILAERTE' },
+      '74': { servidor: 'ROSÂNGELA', equipe: 'EQUIPE EDILAERTE' },
+      '75': { servidor: 'AVANY', equipe: 'EQUIPE EDILAERTE' },
+      '76': { servidor: 'SIMON', equipe: 'EQUIPE EDILAERTE' },
+      '77': { servidor: 'JOÃO EDUARDO', equipe: 'EQUIPE EDILAERTE' },
+      '78': { servidor: 'AVANY', equipe: 'EQUIPE EDILAERTE' },
+      '79': { servidor: 'DIANA', equipe: 'EQUIPE EDILAERTE' },
+      '80': { servidor: 'JANAYNA', equipe: 'EQUIPE EDILAERTE' },
+      '81': { servidor: 'VILMA', equipe: 'EQUIPE EDILAERTE' },
+      '82': { servidor: 'HAMILTON', equipe: 'EQUIPE EDILAERTE' },
+      '83': { servidor: 'JANAYNA', equipe: 'EQUIPE EDILAERTE' },
+      '84': { servidor: 'ANDERSON', equipe: 'EQUIPE EDILAERTE' },
+      '85': { servidor: 'AVANY', equipe: 'EQUIPE EDILAERTE' },
+      '86': { servidor: 'VERÔNICA', equipe: 'EQUIPE EDILAERTE' },
+      '87': { servidor: 'JANAYNA', equipe: 'EQUIPE EDILAERTE' },
+      '88': { servidor: 'MARIA DAS NEVES', equipe: 'EQUIPE EDILAERTE' },
+      '89': { servidor: 'ANDERSON', equipe: 'EQUIPE EDILAERTE' },
+      '90': { servidor: 'ANA CRISTINA', equipe: 'EQUIPE EDILAERTE' },
+      '91': { servidor: 'CLEÓPATRA', equipe: 'EQUIPE EDILAERTE' },
+      '92': { servidor: 'MARIANA', equipe: 'EQUIPE EDILAERTE' },
+      '93': { servidor: 'ROSÂNGELA', equipe: 'EQUIPE EDILAERTE' },
+      '94': { servidor: 'CLEÓPATRA', equipe: 'EQUIPE EDILAERTE' },
+      '95': { servidor: 'DEUSDETE', equipe: 'EQUIPE EDILAERTE' },
+      '96': { servidor: 'ROSÂNGELA', equipe: 'EQUIPE EDILAERTE' },
+      '97': { servidor: 'VILMA', equipe: 'EQUIPE EDILAERTE' },
+      '98': { servidor: 'ANDERSON', equipe: 'EQUIPE EDILAERTE' },
+      '99': { servidor: 'VERÔNICA', equipe: 'EQUIPE EDILAERTE' }
+    };
+
+    let resultadosLoteMemoria = [];
+    let modalAction = null;
+
+    function showToast(msg, tipo = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const t = document.createElement('div');
+      let bg = 'bg-blue-600';
+      if (tipo === 'success') bg = 'bg-emerald-600';
+      if (tipo === 'warning') bg = 'bg-amber-600';
+      if (tipo === 'error') bg = 'bg-rose-600';
+      t.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-2`;
+      t.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(t);
+      setTimeout(() => { t.classList.remove('translate-y-2', 'opacity-0'); }, 10);
+      setTimeout(() => {
+        t.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => t.remove(), 300);
+      }, 3500);
+    }
+
+    function fazerLogin(event) {
+      if (event) event.preventDefault();
+      const user = document.getElementById('login-user').value.trim();
+      const pass = document.getElementById('login-pass').value.trim();
+      const errorMsg = document.getElementById('login-error');
+      
+      if (user === 'tjpb2030' && pass === 'tjpb2030') {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-container').classList.remove('hidden');
+        document.getElementById('app-container').classList.add('flex');
+        errorMsg.classList.add('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      } else {
+        errorMsg.classList.remove('hidden');
+      }
+    }
+
+    function fazerLogout() {
+      document.getElementById('app-container').classList.add('hidden');
+      document.getElementById('app-container').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function switchTab(tabId) {
+      const tabs = ['consulta', 'trabalho', 'prompts', 'manual'];
+      tabs.forEach(t => {
+        const el = document.getElementById('tab-' + t);
+        if (el) el.classList.add('hidden');
+        const btnDesk = document.getElementById('btn-tab-' + t);
+        if (btnDesk) btnDesk.className = 'flex items-center gap-3 px-3 py-3 rounded-xl transition-all min-h-[44px] hover:bg-slate-800 text-slate-400 hover:text-slate-200';
+        const btnMob = document.getElementById('mobile-tab-' + t);
+        if (btnMob) btnMob.className = 'flex flex-col items-center gap-1 p-2 w-full rounded-xl text-slate-400';
+      });
+
+      const activeEl = document.getElementById('tab-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      const activeBtnDesk = document.getElementById('btn-tab-' + tabId);
+      if (activeBtnDesk) activeBtnDesk.className = 'flex items-center gap-3 px-3 py-3 rounded-xl transition-all min-h-[44px] bg-amber-500/10 text-amber-500 border border-amber-500/20 font-medium';
+
+      const activeBtnMob = document.getElementById('mobile-tab-' + tabId);
+      if (activeBtnMob) activeBtnMob.className = 'flex flex-col items-center gap-1 p-2 w-full rounded-xl text-amber-500';
+
+      const titulos = {
+        'consulta': 'Consulta de Processos',
+        'trabalho': 'Balcão & Serviços',
+        'prompts': 'Estação IA do Cartório',
+        'manual': 'Manual & Diretrizes'
+      };
+      document.getElementById('header-title').innerText = titulos[tabId] || 'Painel Cartório Cumprimento';
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function alternarTema() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const novoTema = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', novoTema);
+      if (novoTema === 'light') {
+        document.documentElement.classList.add('light-theme');
+        document.documentElement.classList.remove('dark-theme', 'dark');
+        document.getElementById('theme-icon-sun').classList.remove('hidden');
+        document.getElementById('theme-icon-moon').classList.add('hidden');
+        document.getElementById('theme-toggle-label').innerText = 'Modo Claro';
+      } else {
+        document.documentElement.classList.add('dark-theme', 'dark');
+        document.documentElement.classList.remove('light-theme');
+        document.getElementById('theme-icon-sun').classList.add('hidden');
+        document.getElementById('theme-icon-moon').classList.remove('hidden');
+        document.getElementById('theme-toggle-label').innerText = 'Modo Escuro';
+      }
+      try { localStorage.setItem('tjpb_theme', novoTema); } catch(e) {}
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function setBuscaType(type) {
+      const indEl = document.getElementById('content-busca-ind');
+      const loteEl = document.getElementById('content-busca-lote');
+      const btnInd = document.getElementById('btn-busca-ind');
+      const btnLote = document.getElementById('btn-busca-lote');
+      if (type === 'individual') {
+        indEl.classList.remove('hidden');
+        loteEl.classList.add('hidden');
+        btnInd.className = 'px-6 py-2.5 rounded-lg text-sm font-medium transition-all bg-slate-800 text-white shadow-sm flex-1 sm:flex-none';
+        btnLote.className = 'px-6 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-slate-200 flex-1 sm:flex-none';
+      } else {
+        indEl.classList.add('hidden');
+        loteEl.classList.remove('hidden');
+        btnLote.className = 'px-6 py-2.5 rounded-lg text-sm font-medium transition-all bg-slate-800 text-white shadow-sm flex-1 sm:flex-none';
+        btnInd.className = 'px-6 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-slate-200 flex-1 sm:flex-none';
+      }
+    }
+
+    function formatProcessoVisual(p) {
+      if (!p || p.length !== 20) return p || '';
+      return `${p.substring(0,7)}-${p.substring(7,9)}.${p.substring(9,13)}.${p.substring(13,14)}.${p.substring(14,16)}.${p.substring(16,20)}`;
+    }
+
+    function extractDigito(processoStr) {
+      let digits = String(processoStr || '').replace(/\D/g, '');
+      if (digits.length >= 14 && digits.length < 20) digits = digits.padStart(20, '0');
+      if (digits.length === 20) return digits.substring(5, 7);
+      return null;
+    }
+
+    function extrairNumeros(texto) {
+      if (!texto) return [];
+      const resultados = [];
+      const regexFormatado = /\b\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b/g;
+      const matchFormatados = texto.match(regexFormatado);
+      if (matchFormatados) matchFormatados.forEach(num => resultados.push(num.replace(/\D/g, '')));
+      
+      const regexPuro = /\b\d{20}\b/g;
+      const matchPuros = texto.match(regexPuro);
+      if (matchPuros) matchPuros.forEach(num => resultados.push(num));
+
+      texto.split(/[\r\n,;\t]+/).forEach(l => {
+        const d = l.replace(/\D/g, '');
+        if (d.length === 20) resultados.push(d);
+      });
+      return [...new Set(resultados)];
+    }
+
+    function getInfo(numeroLimpo) {
+      if (numeroLimpo.length !== 20) return null;
+      const digito = extractDigito(numeroLimpo);
+      const data = DB_DIGITOS[digito];
+      if (data) return { ...data, digito };
+      return { servidor: 'Não Localizado', equipe: 'A REGULARIZAR', digito };
+    }
+
+    function processarIndividual() {
+      const val = document.getElementById('individual-input').value;
+      const div = document.getElementById('individual-result');
+      const extraidos = extrairNumeros(val);
+      if (extraidos.length === 0) {
+        div.innerHTML = `<div class="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-xl text-xs">Número inválido. Insira os 20 dígitos do processo CNJ.</div>`;
+        div.classList.remove('hidden');
+        return;
+      }
+      const limpo = extraidos[0];
+      const info = getInfo(limpo);
+      const pVisual = formatProcessoVisual(limpo);
+      div.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <span class="text-xs font-bold text-amber-500 uppercase tracking-wider block mb-1">Processo Localizado</span>
+          <div class="text-lg font-mono font-bold text-white mb-4 select-all">${pVisual}</div>
+          <div class="grid grid-cols-2 gap-3 mb-3 text-xs">
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <span class="text-slate-500 block mb-1">Subdígito</span>
+              <strong class="text-2xl text-amber-500 font-mono">${info.digito}</strong>
+            </div>
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <span class="text-slate-500 block mb-1">Equipe</span>
+              <strong class="text-sm text-indigo-400">${info.equipe}</strong>
+            </div>
+          </div>
+          <div class="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-xs">
+            <span class="text-slate-400 block mb-0.5">Servidor(a) Responsável</span>
+            <strong class="text-sm text-white">${info.servidor}</strong>
+          </div>
+        </div>
+      `;
+      div.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (ext === 'xlsx' || ext === 'xls') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+            const csvText = XLSX.utils.sheet_to_csv(worksheet, { FS: "\n" });
+            document.getElementById('lote-input').value = csvText;
+            showToast("Planilha importada para a caixa de entrada!", "success");
+          } catch (err) {
+            showToast("Erro ao ler arquivo Excel.", "error");
+          }
+          event.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          document.getElementById('lote-input').value = e.target.result;
+          showToast("Arquivo de texto importado!", "success");
+          event.target.value = '';
+        };
+        reader.readAsText(file);
+      }
+    }
+
+    function processarLote() {
+      const val = document.getElementById('lote-input').value;
+      const extraidos = extrairNumeros(val);
+      if (extraidos.length === 0) {
+        showToast("Nenhum processo CNJ válido identificado.", "warning");
+        return;
+      }
+      resultadosLoteMemoria = extraidos.map(rawLimpo => {
+        const info = getInfo(rawLimpo);
+        return {
+          processo: formatProcessoVisual(rawLimpo),
+          digito: info ? info.digito : '-',
+          servidor: info ? info.servidor : 'Sem Responsável',
+          equipe: info ? info.equipe : '-'
+        };
+      });
+      renderLoteTable();
+      showToast(`${resultadosLoteMemoria.length} processo(s) distribuído(s)!`, "success");
+    }
+
+    function renderLoteTable() {
+      const container = document.getElementById('lote-result-container');
+      container.classList.remove('hidden');
+      document.getElementById('lote-count').innerText = `${resultadosLoteMemoria.length} processo(s) distribuído(s).`;
+      const tbody = document.getElementById('lote-table-body');
+      tbody.innerHTML = '';
+      resultadosLoteMemoria.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40 transition-colors';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 text-slate-500 text-center">${idx + 1}</td>
+          <td class="px-4 py-2.5 font-mono text-slate-200 select-all">${row.processo}</td>
+          <td class="px-4 py-2.5 font-bold text-amber-500 text-center font-mono">${row.digito}</td>
+          <td class="px-4 py-2.5 font-semibold text-white">${row.servidor}</td>
+          <td class="px-4 py-2.5 text-indigo-400 text-xs">${row.equipe}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    window.exportarParaExcel = function() {
+      if (resultadosLoteMemoria.length === 0) return showToast("Sem processos em lote para exportar.", "warning");
+      const headers = ["Processo", "Subdígito", "Servidor", "Equipe"];
+      const rows = resultadosLoteMemoria.map(r => [r.processo, r.digito, r.servidor, r.equipe]);
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      ws['!cols'] = [{wch: 26}, {wch: 12}, {wch: 24}, {wch: 22}];
+      XLSX.utils.book_append_sheet(wb, ws, "Distribuicao_Lote");
+      XLSX.writeFile(wb, `Lote_Cartorio_Cumprimento_${new Date().toISOString().split('T')[0]}.xlsx`);
+      showToast("Planilha de lote gerada!", "success");
+    };
+
+    // Estação de Inteligência Cartorária (Prompts Rápidos e Geração via Gemini API)
+    const MODELOS_PROMPTS = {
+      certidao_prazo: "Elabore uma Certidão Cartorária formal de decurso de prazo sem manifestação da parte executada, com fundamento no art. 223 e art. 523 do CPC, para juntada em autos de Cumprimento de Sentença no âmbito do TJPB.",
+      ato_ordinatorio: "Redija um Ato Ordinatório cartorário padrão intimando a parte exequente para, no prazo de 15 (quinze) dias, apresentar planilha atualizada e discriminada do débito (art. 524 do CPC) ou indicar bens passíveis de penhora, sob pena de suspensão/arquivamento.",
+      transito_julgado: "Redija uma Certidão de Trânsito em Julgado da sentença/decisão proferida nos autos, atestando que as partes foram devidamente intimadas via DJEN/sistema e que transcorreu in albis o prazo recursal.",
+      oficio_requisit: "Elabore um modelo de Ofício Requisitório formal dirigido a instituição financeira/órgão público solicitando informações cadastrais ou bloqueio/transferência de valores referentes a cumprimento de sentença em trâmite na 2ª Vara Especializada de Cumprimento de Sentença do TJPB."
+    };
+
+    function carregarModeloPrompt(chave) {
+      const input = document.getElementById('ai-prompt-input');
+      if (input && MODELOS_PROMPTS[chave]) {
+        input.value = MODELOS_PROMPTS[chave];
+        input.focus();
+      }
+    }
+
+    async function executarAssistenteIA() {
+      const promptInput = document.getElementById('ai-prompt-input').value.trim();
+      if (!promptInput) {
+        return showToast("Digite uma instrução ou selecione um modelo rápido.", "warning");
+      }
+
+      const btn = document.getElementById('ai-generate-btn');
+      const btnText = document.getElementById('ai-btn-text');
+      const resultCard = document.getElementById('ai-result-card');
+      const outputText = document.getElementById('ai-output-text');
+
+      btn.disabled = true;
+      btnText.textContent = "Redigindo Minuta...";
+      resultCard.classList.remove('hidden');
+      outputText.textContent = "Processando solicitação na Estação de Inteligência Cartorária...";
+
+      const systemPrompt = "Você é um analista judiciário sênior especialista em Cumprimento de Sentença do Tribunal de Justiça da Paraíba (TJPB). Redija minutas cartorárias formais, precisas, tecnicamente impecáveis conforme o Código de Processo Civil (CPC/2015) e as normas da Corregedoria-Geral de Justiça da Paraíba. Use campos entre colchetes como [NÚMERO DO PROCESSO], [NOME DA PARTE], [DATA] onde necessário.";
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: promptInput }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      let attempt = 0;
+      const delays = [1000, 2000, 4000];
+      let success = false;
+
+      while (attempt <= delays.length && !success) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error("Falha na requisição");
+          const result = await response.json();
+          const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (generatedText) {
+            outputText.textContent = generatedText;
+            success = true;
+            showToast("Minuta gerada com sucesso!", "success");
+          } else {
+            throw new Error("Resposta vazia");
+          }
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+            attempt++;
+          } else {
+            outputText.textContent = "Não foi possível conectar ao serviço de IA no momento. Verifique sua conexão ou utilize os portais institucionais (Minuta IA / Gemini) na aba Balcão & Serviços.";
+            showToast("Erro ao gerar minuta via IA.", "error");
+            break;
+          }
+        }
+      }
+
+      btn.disabled = false;
+      btnText.textContent = "Gerar Minuta Oficial";
+    }
+
+    function copiarRespostaIA() {
+      const text = document.getElementById('ai-output-text').innerText;
+      if (!text) return;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast("Minuta copiada para a área de transferência!", "success");
+    }
+
+    // Modais
+    window.openModal = function(actionType) {
+      modalAction = actionType;
+      const text = document.getElementById('modal-text');
+      if (actionType === 'limpar_cache') {
+        text.textContent = "Deseja limpar o texto da caixa de entrada? Os processos distribuídos continuarão em tela.";
+      } else if (actionType === 'limpar_tudo') {
+        text.textContent = "Deseja fazer o backup (Excel) e excluir a memória de distribuição em lote atual?";
+      }
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    };
+
+    window.closeModal = function() {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      modalAction = null;
+    };
+
+    document.getElementById('modal-btn-confirm')?.addEventListener('click', () => {
+      if (modalAction === 'limpar_cache') {
+        document.getElementById('lote-input').value = '';
+        showToast("Caixa de entrada limpa.", "info");
+      } else if (modalAction === 'limpar_tudo') {
+        if (resultadosLoteMemoria && resultadosLoteMemoria.length > 0) {
+           window.exportarParaExcel();
+        }
+        setTimeout(() => {
+           document.getElementById('lote-input').value = '';
+           resultadosLoteMemoria = [];
+           document.getElementById('lote-result-container').classList.add('hidden');
+           showToast("Backup realizado e cache limpo com sucesso!", "success");
+        }, 500);
+      }
+      window.closeModal();
+    });
+
+    // Acessibilidade
+    function toggleAccessibilityDrawer() {
+      const drawer = document.getElementById('accessibility-drawer');
+      if (drawer) drawer.classList.toggle('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function ajustarEscalaFonte(delta) {
+      const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dash-font-scale')) || 1.0;
+      const next = Math.min(1.4, Math.max(0.8, +(current + delta).toFixed(2)));
+      document.documentElement.style.setProperty('--dash-font-scale', next);
+      try {
+        const s = JSON.parse(localStorage.getItem('accessibility_settings') || '{}');
+        s.fontScale = next;
+        localStorage.setItem('accessibility_settings', JSON.stringify(s));
+      } catch(e) {}
+      showToast(`Escala de fonte: ${Math.round(next * 100)}%`, "info");
+    }
+
+    function resetarEscalaFonte() {
+      document.documentElement.style.setProperty('--dash-font-scale', 1.0);
+      try {
+        const s = JSON.parse(localStorage.getItem('accessibility_settings') || '{}');
+        s.fontScale = 1.0;
+        localStorage.setItem('accessibility_settings', JSON.stringify(s));
+      } catch(e) {}
+      showToast("Tamanho de fonte restaurado.", "info");
+    }
+
+    function toggleBodyClass(cls) {
+      document.body.classList.toggle(cls);
+    }
+
+    function aplicarFiltroCor(filtro) {
+      ['modo-monocromatico', 'filtro-protanopia', 'filtro-deuteranopia', 'filtro-tritanopia'].forEach(f => document.body.classList.remove(f));
+      if (filtro) document.body.classList.add(filtro);
+    }
+
+    let guiaAtiva = false;
+    function toggleGuiaLeitura() {
+      guiaAtiva = !guiaAtiva;
+      const guia = document.getElementById('guia-leitura');
+      if (guiaAtiva) {
+        guia.classList.remove('hidden');
+      } else {
+        guia.classList.add('hidden');
+      }
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      if (!guiaAtiva) return;
+      const guia = document.getElementById('guia-leitura');
+      if (guia) guia.style.top = e.clientY + 'px';
+    });
+
+    function resetarAcessibilidade() {
+      resetarEscalaFonte();
+      ['alto-contraste', 'fonte-dislexia', 'espacamento-aumentado', 'destaque-negrito', 'modo-monocromatico', 'filtro-protanopia', 'filtro-deuteranopia', 'filtro-tritanopia'].forEach(c => document.body.classList.remove(c));
+      guiaAtiva = false;
+      document.getElementById('guia-leitura')?.classList.add('hidden');
+      showToast("Configurações de acessibilidade restauradas.", "info");
+    }
+
+    // Relógio em Tempo Real no Cartão Ponto Remoto
+    function atualizarRelogio() {
+      const el = document.getElementById('real-time-clock');
+      if (!el) return;
+      const agora = new Date();
+      const dataStr = agora.toLocaleDateString('pt-BR');
+      const horaStr = agora.toLocaleTimeString('pt-BR');
+      el.textContent = `${dataStr} • ${horaStr}`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) window.lucide.createIcons();
+      atualizarRelogio();
+      setInterval(atualizarRelogio, 1000);
+    });
+  </script>
+</body>
+</html>
