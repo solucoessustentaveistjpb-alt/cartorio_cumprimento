@@ -2,7 +2,18 @@
 <html lang="pt-BR" data-theme="dark" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#091e3e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cartório Cump.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Cartório Cump.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <title>Painel Cartório Cumprimento</title>
   
   <script>
@@ -207,14 +218,93 @@
       .bg-slate-900, .bg-slate-950, .bg-slate-850 { background: #ffffff !important; border: 1px solid #cccccc !important; box-shadow: none !important; }
       .text-white, .text-slate-200, .text-slate-300, .text-slate-400 { color: #000000 !important; }
     }
+
+    /* Multiplataforma: contenção, toque, iOS e áreas seguras */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    html {
+      height: 100%;
+      height: 100dvh;
+    }
+    body {
+      min-height: 100%;
+      min-height: 100dvh;
+      height: 100dvh;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    img, video, canvas { max-width: 100%; height: auto; }
+    #login-symbol-svg { max-width: 100%; }
+    #login-screen, #app-container, main, .max-w-7xl {
+      max-width: 100%;
+    }
+    #login-screen {
+      padding-top: max(1rem, env(safe-area-inset-top));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    header {
+      padding-top: env(safe-area-inset-top);
+    }
+    #app-container nav.md\:hidden,
+    nav.md\:hidden {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      max-width: 100%;
+    }
+    .skip-link {
+      max-width: calc(100vw - 1rem);
+      white-space: normal;
+    }
+    button, [role="switch"], [role="button"] {
+      min-height: 40px;
+    }
+    button.min-touch, a.min-touch {
+      min-width: 40px;
+      min-height: 40px;
+    }
+    .flex.flex-wrap, .lote-acoes, .header-acoes {
+      max-width: 100%;
+    }
+    @media (max-width: 1024px), (pointer: coarse) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+      button, a, [role="switch"], [role="button"] {
+        min-height: 40px;
+      }
+      #theme-toggle-btn, #btn-sair, .header-acoes button {
+        min-width: 40px;
+        min-height: 40px;
+      }
+    }
+    @media (max-width: 480px) {
+      #login-card { padding: 1.25rem; }
+      #login-tjpb-text { font-size: 2rem; }
+      .p-6 { padding: 1rem; }
+    }
+    @media (max-height: 430px) and (orientation: landscape) {
+      #login-card { padding: 1rem; }
+      #login-badge-box { margin-bottom: 0.75rem; padding: 0.75rem; }
+      main { padding-bottom: 5.5rem; }
+    }
+    .aviso-dados-locais {
+      font-size: 0.7rem;
+      line-height: 1.4;
+      color: #94a3b8;
+    }
   </style>
 </head>
 
 <body class="bg-slate-950 text-slate-200 selection:bg-amber-500/30 overflow-hidden h-screen w-full relative">
 
   <nav aria-label="Atalhos rápidos" class="sr-only focus-within:not-sr-only">
-    <a href="#conteudo-principal" class="fixed top-2 left-2 z-[9999] bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-bold shadow-lg focus:outline-none">Pular para o conteúdo principal</a>
-    <a href="#fab-acessibilidade" class="fixed top-2 left-44 z-[9999] bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow-lg focus:outline-none">Pular para Central de Acessibilidade</a>
+    <a href="#conteudo-principal" class="skip-link fixed top-2 left-2 z-[9999] bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-bold shadow-lg focus:outline-none min-h-[40px]">Pular para o conteúdo principal</a>
+    <a href="#fab-acessibilidade" class="skip-link fixed top-14 left-2 sm:top-2 sm:left-44 z-[9999] bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow-lg focus:outline-none min-h-[40px]">Pular para Central de Acessibilidade</a>
   </nav>
 
   <svg class="absolute w-0 h-0 pointer-events-none" aria-hidden="true" focusable="false">
@@ -299,10 +389,11 @@
         
         <p id="login-error" class="hidden text-red-400 text-xs text-center bg-red-500/10 py-2 rounded-lg border border-red-500/20 font-medium">Credenciais incorretas.</p>
         
-        <button type="submit" class="mt-2 w-full bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-amber-900/30 active:scale-95 flex items-center justify-center gap-2">
+        <button type="submit" class="mt-2 w-full bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-amber-900/30 active:scale-95 flex items-center justify-center gap-2 min-h-[44px]">
           Entrar <i data-lucide="log-in" class="w-4 h-4"></i>
         </button>
       </form>
+      <p class="aviso-dados-locais text-center mt-4">As preferências deste painel ficam salvas somente neste navegador.</p>
     </div>
   </div>
 
@@ -415,14 +506,14 @@
           </div>
         </div>
         
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="header-acoes flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap justify-end">
           <!-- Saudação Personalizada -->
           <span id="user-greeting" class="hidden md:inline-block text-sm text-slate-300 font-medium mr-2"></span>
 
           <button id="theme-toggle-btn" onclick="alternarTema()"
                   role="switch" aria-checked="false"
                   title="Alternar entre Modo Claro e Modo Escuro"
-                  class="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-850 text-slate-300 text-xs font-semibold cursor-pointer shadow-sm">
+                  class="flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-850 text-slate-300 text-xs font-semibold cursor-pointer shadow-sm min-h-[40px] min-w-[40px]">
             <span id="theme-icon-container" class="flex items-center justify-center">
               <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 text-amber-500 hidden"></i>
               <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 text-indigo-400"></i>
@@ -430,7 +521,7 @@
             <span id="theme-toggle-label" class="hidden sm:inline font-medium">Modo Escuro</span>
           </button>
 
-          <button onclick="fazerLogout()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-medium group">
+          <button id="btn-sair" onclick="fazerLogout()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-medium group min-h-[40px] min-w-[40px]">
             <i data-lucide="log-out" class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform"></i>
             <span>Sair</span>
           </button>
@@ -462,7 +553,7 @@
                     class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl pl-4 pr-10 py-3.5 focus:outline-none focus:border-amber-500 font-mono text-sm"
                     onkeypress="if(event.key === 'Enter') processarIndividual()">
                   <button onclick="document.getElementById('individual-input').value = ''; document.getElementById('individual-result').classList.add('hidden');" 
-                          class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white p-1 rounded" title="Limpar campo">
+                          class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white p-1 rounded min-touch inline-flex items-center justify-center" title="Limpar campo">
                     <i data-lucide="x" class="w-4 h-4"></i>
                   </button>
                 </div>
@@ -498,7 +589,7 @@
                   </button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 justify-end">
+                <div class="lote-acoes flex flex-wrap items-center gap-2 justify-end w-full sm:w-auto">
                   <button onclick="openModal('limpar_cache')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 border border-slate-700/50">
                     <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Limpar Caixa
                   </button>
@@ -528,7 +619,7 @@
                 </div>
               </div>
               
-              <div class="overflow-x-auto rounded-xl border border-slate-800">
+              <div class="table-scroll overflow-x-auto rounded-xl border border-slate-800">
                 <table class="w-full text-left text-xs md:text-sm text-slate-300">
                   <thead class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
                     <tr>
@@ -888,6 +979,20 @@
             </div>
           </div>
 
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-xl">
+            <h3 class="text-base md:text-lg font-bold text-white mb-1">Backup das preferências deste navegador</h3>
+            <p class="aviso-dados-locais mb-4">Tema e acessibilidade ficam salvos somente neste navegador. Exporte um arquivo JSON para guardar ou transferir essas preferências. O lote de processos continua sendo copiado pela planilha Excel.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportarBackupJSON()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 min-h-[40px]">
+                <i data-lucide="download" class="w-4 h-4"></i> Exportar backup JSON
+              </button>
+              <button type="button" onclick="document.getElementById('backup-json-input').click()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border border-slate-700/50 min-h-[40px]">
+                <i data-lucide="upload" class="w-4 h-4"></i> Importar backup JSON
+              </button>
+              <input type="file" id="backup-json-input" accept="application/json,.json" class="hidden" onchange="importarBackupJSON(event)">
+            </div>
+          </div>
+
         </div>
 
       </div>
@@ -915,7 +1020,7 @@
             <i data-lucide="accessibility" class="w-5 h-5"></i>
             <h3 class="font-bold text-base text-white">Acessibilidade Digital</h3>
           </div>
-          <button onclick="toggleAccessibilityDrawer()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <button onclick="toggleAccessibilityDrawer()" class="text-slate-400 hover:text-white p-1 rounded-lg min-touch inline-flex items-center justify-center">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
@@ -1629,10 +1734,109 @@
       el.textContent = `${dataStr} • ${horaStr}`;
     }
 
+    const BACKUP_LOCAL_KEYS = ['tjpb_theme', 'accessibility_settings'];
+
+    function montarBackupLocal() {
+      const dados = {};
+      BACKUP_LOCAL_KEYS.forEach((chave) => {
+        try { dados[chave] = localStorage.getItem(chave); } catch (e) { dados[chave] = null; }
+      });
+      return {
+        aplicativo: 'cartorio_cumprimento',
+        versao: 1,
+        exportadoEm: new Date().toISOString(),
+        localStorage: dados
+      };
+    }
+
+    function baixarArquivoBackup(blob, nome) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function exportarBackupJSON() {
+      const payload = montarBackupLocal();
+      const json = JSON.stringify(payload, null, 2);
+      const nome = 'backup_cartorio_cumprimento_' + new Date().toISOString().slice(0, 10) + '.json';
+      const blob = new Blob([json], { type: 'application/json' });
+      const arquivo = new File([blob], nome, { type: 'application/json' });
+
+      if (navigator.canShare && navigator.share) {
+        try {
+          if (navigator.canShare({ files: [arquivo] })) {
+            await navigator.share({
+              files: [arquivo],
+              title: 'Backup Cartório Cumprimento',
+              text: 'Preferências salvas somente neste navegador.'
+            });
+            showToast('Backup compartilhado.', 'success');
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      baixarArquivoBackup(blob, nome);
+      showToast('Backup JSON gerado.', 'success');
+    }
+
+    function aplicarPreferenciasSalvas() {
+      try {
+        const savedTheme = localStorage.getItem('tjpb_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          const atualEscuro = document.documentElement.classList.contains('dark');
+          if ((savedTheme === 'light' && atualEscuro) || (savedTheme === 'dark' && !atualEscuro)) {
+            alternarTema();
+          }
+        }
+        const accessSettings = JSON.parse(localStorage.getItem('accessibility_settings') || '{}');
+        if (accessSettings.fontScale) {
+          document.documentElement.style.setProperty('--dash-font-scale', accessSettings.fontScale);
+        }
+      } catch (e) {}
+    }
+
+    function importarBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || ''));
+          const store = data && data.localStorage ? data.localStorage : data;
+          if (!store || typeof store !== 'object') throw new Error('formato');
+          BACKUP_LOCAL_KEYS.forEach((chave) => {
+            if (store[chave] == null) return;
+            const valor = typeof store[chave] === 'string' ? store[chave] : JSON.stringify(store[chave]);
+            localStorage.setItem(chave, valor);
+          });
+          aplicarPreferenciasSalvas();
+          showToast('Backup importado neste navegador.', 'success');
+        } catch (err) {
+          showToast('Arquivo de backup inválido.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function registrarServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) window.lucide.createIcons();
       atualizarRelogio();
       setInterval(atualizarRelogio, 1000);
+      registrarServiceWorker();
     });
   </script>
 </body>
